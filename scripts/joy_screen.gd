@@ -47,7 +47,7 @@ func create_flowers(local_position: Vector2):
 
 	await get_tree().create_timer(1.8).timeout
 
-	if particles:
+	if is_instance_valid(particles):
 		particles.speed_scale = 0
 
 func generate_scene():
