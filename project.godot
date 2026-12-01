@@ -11,9 +11,10 @@ config_version=5
 [application]
 
 config/name="SenseAmbient"
+config/version="1.0.0"
 run/main_scene="uid://bp8vqi6cqkaki"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="uid://w5rkbdxqjow8"
 
 [display]
 
