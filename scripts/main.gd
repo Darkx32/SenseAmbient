@@ -12,6 +12,9 @@ var active_touch_index: int = -1
 var is_dragging := false
 var gesture_consumed := false
 var active_tween: Tween
+var audio_unlocked: bool = not OS.has_feature("web")
+var rotate_overlay: ColorRect
+var web_landscape_requested: bool = false
 
 const DRAG_THRESHOLD := 30.0
 const SWIPE_THRESHOLD := 0.20
@@ -23,12 +26,17 @@ func _ready() -> void:
 	_layout_screens()
 	_update_active_screen(true)
 
+	if OS.has_feature("web"):
+		_create_rotate_overlay()
+		_update_rotate_overlay()
+
 
 func _on_resized() -> void:
 	_layout_screens()
 	if active_tween and active_tween.is_running():
 		active_tween.kill()
 	container.position.x = -current_screen * screen_width
+	_update_rotate_overlay()
 
 
 func _layout_screens() -> void:
@@ -43,10 +51,23 @@ func _layout_screens() -> void:
 		screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		screen.size = size
 		screen.position = Vector2(i * screen_width, 0)
+		screen.clip_contents = true
 		screen.visible = true
 
 
 func _input(event: InputEvent) -> void:
+	if (event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventKey) and event.pressed:
+		_try_lock_web_landscape()
+
+		if not audio_unlocked:
+			audio_unlocked = true
+			var current := container.get_child(current_screen) as Control
+			if current and current.has_method("selected"):
+				current.selected(true)
+
+	if rotate_overlay and rotate_overlay.visible:
+		return
+
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			if active_touch_index != -1:
@@ -71,7 +92,6 @@ func _input(event: InputEvent) -> void:
 				var distance: float = event.position.x - touch_start.x
 				_finish_swipe(distance)
 			elif gesture_consumed:
-				# Interrompeu uma animação sem arrastar: garante o alinhamento na página atual
 				_snap_to_page(current_screen)
 			else:
 				_dispatch_tap(event.position)
@@ -141,7 +161,6 @@ func _update_active_screen(force: bool = false) -> void:
 
 		var is_current := (i == current_screen)
 
-		# Só limpa as telas inativas, e apenas quando houve troca de tela
 		if screen_changed and not is_current and screen.has_method("clear"):
 			screen.clear()
 
@@ -149,7 +168,7 @@ func _update_active_screen(force: bool = false) -> void:
 			if screen.has_method("set_active"):
 				screen.set_active(is_current)
 
-			if screen.has_method("selected"):
+			if audio_unlocked and screen.has_method("selected"):
 				screen.selected(is_current)
 
 
@@ -166,3 +185,49 @@ func _dispatch_tap(pos: Vector2) -> void:
 		)
 
 		screen.on_tap(local_pos)
+
+
+func _create_rotate_overlay() -> void:
+	rotate_overlay = ColorRect.new()
+	rotate_overlay.color = Color(0.06, 0.06, 0.08, 0.94)
+	rotate_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rotate_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	rotate_overlay.z_index = 100
+	rotate_overlay.visible = false
+
+	var label := Label.new()
+	label.text = "Gire o celular para a horizontal\n(Rotate your device to landscape)"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rotate_overlay.add_child(label)
+
+	add_child(rotate_overlay)
+
+
+func _update_rotate_overlay() -> void:
+	if rotate_overlay:
+		rotate_overlay.visible = OS.has_feature("web") and (size.y > size.x)
+
+
+func _try_lock_web_landscape() -> void:
+	if not OS.has_feature("web") or web_landscape_requested:
+		return
+
+	web_landscape_requested = true
+	JavaScriptBridge.eval("""
+		(function() {
+			if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
+			var el = document.documentElement;
+			var req = el.requestFullscreen || el.webkitRequestFullscreen;
+			if (req && !document.fullscreenElement) {
+				Promise.resolve(req.call(el)).then(function() {
+					if (screen.orientation && screen.orientation.lock) {
+						screen.orientation.lock('landscape').catch(function() {});
+					}
+				}).catch(function() {});
+			} else if (screen.orientation && screen.orientation.lock) {
+				screen.orientation.lock('landscape').catch(function() {});
+			}
+		})();
+	""")
