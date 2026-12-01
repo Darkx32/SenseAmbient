@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/happy.ogg-36313f13ac2b1cb742fef4214a53bd2b.og
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

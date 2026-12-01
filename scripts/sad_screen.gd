@@ -22,6 +22,11 @@ func _ready() -> void:
 	lighting_bolt.visible = false
 	background.resized.connect(update_lights)
 
+	if music.stream is AudioStreamOggVorbis:
+		music.stream.loop = true
+	if rain_sound.stream is AudioStreamOggVorbis:
+		rain_sound.stream.loop = true
+
 	update_lights()
 
 func selected(is_selected: bool):

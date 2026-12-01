@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/sad.ogg-6cc945c54993731a33a06748994a3737.oggv
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0
