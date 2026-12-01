@@ -21,12 +21,24 @@ const FLOWER_PARTICLE = preload("res://prefabs/flower_particle.tscn")
 func _ready() -> void:
 	randomize()
 
-	var screen_size = get_viewport_rect().size
+	if music.stream is AudioStreamOggVorbis:
+		music.stream.loop = true
 
-	width = ceili(screen_size.x / tile_size)
-	height = ceili(screen_size.y / tile_size)
+	resized.connect(_update_grid_size)
+	_update_grid_size()
 
-	generate_scene()
+func _update_grid_size() -> void:
+	var screen_size := size
+	if screen_size.x <= 0.0 or screen_size.y <= 0.0:
+		screen_size = get_viewport_rect().size
+
+	var new_width := ceili(screen_size.x / tile_size)
+	var new_height := ceili(screen_size.y / tile_size)
+
+	if new_width != width or new_height != height:
+		width = new_width
+		height = new_height
+		generate_scene()
 
 func on_tap(local_position: Vector2) -> void:
 	create_flowers(local_position)
