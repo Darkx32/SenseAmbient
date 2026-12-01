@@ -6,6 +6,7 @@ var radius: float
 @export var line_width := 1.5
 @export var elapsed := 0.0
 @export var drawing_speed := 180.0
+@export var vibration_duration_ms: int = 120
 var movement := 3.0
 
 var rng := RandomNumberGenerator.new()
@@ -61,6 +62,7 @@ func on_tap(local_position: Vector2):
 
 	paper_sound.play()
 	paper_sound.finished.connect(paper_sound.queue_free)
+	Input.vibrate_handheld(vibration_duration_ms)
 
 	queue_redraw()
 

@@ -12,6 +12,7 @@ var max_alpha: float = 1.0
 var original_alpha: float
 var lighting_timer: float = 4
 var can_lighting: bool = true
+var is_screen_selected: bool = false
 
 var tween: Tween
 var background_realsize: Vector2 = Vector2(640.0, 360.0)
@@ -24,6 +25,7 @@ func _ready() -> void:
 	update_lights()
 
 func selected(is_selected: bool):
+	is_screen_selected = is_selected
 	if is_selected:
 		music.play()
 		rain_sound.play()
@@ -31,6 +33,7 @@ func selected(is_selected: bool):
 		music.stop()
 		rain_sound.stop()
 		thunder_sound.stop()
+		can_lighting = true
 
 func on_tap(_pos: Vector2) -> void:
 	if can_lighting:
@@ -43,6 +46,7 @@ func flash_lighting():
 	can_lighting = false
 	background.modulate.a = 0.0
 	strike_bolt()
+	Input.vibrate_handheld(80)
 
 	tween = create_tween()
 
@@ -77,8 +81,13 @@ func flash_lighting():
 
 	await get_tree().create_timer(delay).timeout
 
+	if not is_screen_selected or not is_inside_tree():
+		can_lighting = true
+		return
+
 	thunder_sound.pitch_scale = randf_range(0.8, 1.2)
 	thunder_sound.play()
+	Input.vibrate_handheld(400)
 	
 	thunder_sound.finished.connect(func():
 		can_lighting = true
