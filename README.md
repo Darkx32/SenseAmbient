@@ -1,5 +1,7 @@
 # SenseAmbient
 
+**Português** | [English](README.en.md)
+
 Aplicação interativa sensorial desenvolvida na **Godot Engine 4.7** com foco em dispositivos móveis. O projeto reúne telas temáticas que exploram diferentes estados emocionais por meio de visuais procedurais, partículas, áudio ambiente e interações por toque.
 
 ---
